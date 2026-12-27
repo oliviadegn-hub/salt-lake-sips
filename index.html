@@ -171,7 +171,7 @@ input[type=date]{width:auto}
 .pick{display:inline-flex!important;align-items:center;min-height:48px;padding:8px 18px;border:1.5px dashed var(--ink);border-radius:6px;background:var(--card);cursor:pointer;position:relative;margin:0!important;padding:8px 18px!important}
 .pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.pick:focus-within{outline:3px solid var(--rust);outline-offset:3px}
 .pv{position:relative}.pv .txt{display:block;margin:auto}
-.msg{font-weight:500}.msg:empty{display:none}
+.login{display:grid;gap:10px;max-width:340px;margin:24px auto 0;text-align:left}.mine .login{margin:16px 0 0}.login label{font-weight:700}.login input{width:100%;min-height:50px;padding:10px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--card);font-size:18px}.login input[hidden]{display:none}.msg{font-weight:500}.msg:empty{display:none}
 .item .log{font-size:15px;min-height:44px}
 .item .own{margin-right:12px;font-size:13px;font-weight:500}
 dialog{border:0;padding:14px;background:var(--card);max-width:min(94vw,1000px);text-align:center}dialog::backdrop{background:rgba(20,40,32,.75)}
@@ -191,7 +191,7 @@ dialog img{max-height:76vh;margin:0 auto 12px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sprig" viewBox="0 0 140 110"><g fill="none" stroke="#234b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M134 62C100 66 60 62 8 34"/><path d="M104 64C96 40 78 28 60 26c4 20 18 34 44 38zM72 58C62 38 46 26 28 22c4 18 18 32 44 36zM92 64c-6 20-22 32-42 34 2-18 16-32 42-34zM58 55C48 72 34 80 16 80c4-16 18-26 42-25z"/><path d="M104 64C90 52 76 40 60 26M72 58C58 44 44 32 28 22M92 64C78 78 66 88 50 98M58 55C44 64 32 72 16 80"/></g><g fill="#a94f1a"><circle cx="112" cy="54" r="6"/><circle cx="121" cy="71" r="6"/><circle cx="109" cy="74" r="6"/></g></symbol></svg>
 <header class="top"><div class="wrap bar">
-<nav aria-label="Main" class="caps"><a href="#menus">Menus</a><a href="#hours">Hours</a></nav>
+<nav aria-label="Main" class="caps"><a href="#my-passport">My passport</a><a href="#menus">Menus</a><a href="#hours">Hours</a></nav>
 <a class="logo" href="#home">Salt Lake Sips</a>
 <nav aria-label="More" class="caps"><a href="#about">Free drinks</a><a href="#crave">Cravings</a><a href="#notes">Notes</a></nav>
 </div></header>
@@ -204,7 +204,7 @@ dialog img{max-height:76vh;margin:0 auto 12px}
 <svg width="84" height="84" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="#a94f1a" id="rays"></g><circle r="19" fill="#c6b56f"/><path d="M-4-11C6-4-6 4 4 11" fill="none" stroke="#234b3a" stroke-width="3" stroke-linecap="round"/></svg>
 <h1 class="hand">Salt Lake Sips</h1><p class="sub">seventeen cafes, one big menu</p>
 <p class="caps">The menus of all 17 stops on the Salt Lake City coffee passport, in one place</p>
-<div class="two"><a class="btn" href="#menus">Menus</a></div></div></div>
+<div class="two"><a class="btn" href="#menus">Menus</a><a class="btn alt" href="#my-passport">My passport</a></div></div></div>
 <div class="stack" aria-hidden="true" data-w="17 CAFES"></div>
 </section>
 <section class="sage" id="about"><div class="wrap about">
@@ -276,7 +276,7 @@ const week=h=>{const o=[];h.forEach((x,i)=>{const l=o[o.length-1];if(l&&l.x===x)
 const cafe=c=>{$('cafeview').innerHTML=`<div class="wrap"><div class="sheet"><div class="tile"></div><div class="pad"><a class="back" href="#menus">All 17 cafes</a>
 <div class="chead"><div><h1 class="hand" tabindex="-1">${esc(c.name)}</h1><dl class="facts"><dt>Where</dt><dd><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name+' '+c.addr)}" target="_blank" rel="noopener">${esc(c.addr)}</a></dd>${c.phone?`<dt>Call</dt><dd><a href="tel:${c.phone.replace(/-/g,'')}">${c.phone}</a></dd>`:''}<dt>Hours</dt><dd>${c.hours.some(Boolean)?week(c.hours):'No hours listed. Call first.'}</dd></dl></div><img src="img/${c.photo}.jpg" alt=""></div>
 <p class="free"><b>Free with the passport:</b> ${esc(c.offer)}</p>${c.note?`<p class="warn">${esc(c.note)}</p>`:''}
-
+<section class="mine" id="mine" aria-label="My visit"></section>
 ${c.menu.length>2?`<div class="jump" role="group" aria-label="Jump to a section">${c.menu.map((s,i)=>`<button data-s="${i}">${esc(s.t)}</button>`).join('')}</div>`:'<div style="height:14px"></div>'}
 ${c.menu.map((s,i)=>`<section class="sec" id="sec-${i}"><h2 class="hand">${esc(s.t)}</h2><div class="items">${s.items.map(x=>item(x)).join('')}</div></section>`).join('')}
 <p class="fine">Source: ${esc(c.source)}. Checked December 27, 2026. Photos show the kind of item, not this cafe’s own version.</p></div><div class="tile"></div></div></div>`};
@@ -288,15 +288,18 @@ const okId=x=>typeof x==='string'&&/^[\w-]{8,64}$/.test(x);
 const stamp=id=>docs.get('s_'+id),entries=id=>[...docs].filter(([k,d])=>d.kind==='entry'&&(!id||d.cafe===id)).map(([k,d])=>({k,...d})).sort((a,b)=>(b.at||0)-(a.at||0));
 const fmt=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''};
 const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const off=()=>state==='loading'?'Opening your passport…':state==='slow'?'Your passport is taking a while to load. It will appear here when it does.':state==='site'?'Your passport journal lives in the Claude version of this page, where it can be saved to your account.':'Your passport can’t be opened right now. Make sure you’re signed in to Claude, then reload the page.';
-const why=e=>e&&e.code==='quota_exceeded'||e&&e.code==='quota_or_state'?'Storage is full. Delete an old entry or photo, then try again.':'That didn’t save. Check your connection and try again.';
+const pu=id=>'/api/photo?id='+id;
+const off=()=>state==='loading'?'Opening your passport…':state==='slow'?'Your passport is taking a while to load. It will appear here when it does.':state==='login'?'Log in to see and add to your passport.':state==='setup'?'The journal isn’t connected to its storage and password yet.':'Your passport couldn’t be loaded. Check your connection, then reload the page.';
+const loginHTML='<form class="login" novalidate><input type="text" name="username" value="salt-lake-sips" autocomplete="username" hidden><label for="pw">Password</label><input type="password" id="pw" name="password" autocomplete="current-password"><button class="btn" type="submit">Log in</button><p class="msg" role="status"></p></form>';
+const why=e=>e&&e.code==='login'?'You’ve been logged out. Log in again, then save.':e&&e.code==='large'?'One of those photos is too large.':e&&e.code==='quota_exceeded'||e&&e.code==='quota_or_state'?'Storage is full. Delete an old entry or photo, then try again.':'That didn’t save. Check your connection and try again.';
 const write=async(k,fn)=>{if(busy.has(k))return false;busy.add(k);note='';try{await fn(col.doc(k));return true}catch(e){note=why(e);return false}finally{busy.delete(k);paint()}};
 const toggle=id=>stamp(id)?write('s_'+id,d=>d.delete()):write('s_'+id,d=>d.set({kind:'stamp',cafe:id,date:'',at:Date.now()}));
 const entryHTML=(e,where)=>{const c=C.find(x=>x.id===e.cafe),n=Math.min(5,Math.max(0,Math.round(+e.rating||0))),day=fmt(e.date);
-return`<article class="entry" data-k="${esc(e.k)}"><h3>${esc(e.item||'My visit')}</h3><p class="meta">${where&&c?`<a href="#${c.id}">${esc(c.name)}</a>`:''}${where&&c&&day?', ':''}${day}</p>${n?`<div class="stars" role="img" aria-label="${n} out of 5">${'★'.repeat(n)}${'☆'.repeat(5-n)}</div>`:''}${e.note?`<p class="say">${esc(e.note)}</p>`:''}${(e.photos||[]).filter(okId).length?`<div class="pics">${e.photos.filter(okId).map(p=>`<button type="button" data-pic="${p}" aria-label="See photo of ${esc(e.item||'my visit')} larger"><img src="/_blob/${p}" alt="" loading="lazy"></button>`).join('')}</div>`:''}<div class="acts"><button type="button" class="txt" data-edit>Edit</button><button type="button" class="txt" data-del>Delete</button></div></article>`};
+return`<article class="entry" data-k="${esc(e.k)}"><h3>${esc(e.item||'My visit')}</h3><p class="meta">${where&&c?`<a href="#${c.id}">${esc(c.name)}</a>`:''}${where&&c&&day?', ':''}${day}</p>${n?`<div class="stars" role="img" aria-label="${n} out of 5">${'★'.repeat(n)}${'☆'.repeat(5-n)}</div>`:''}${e.note?`<p class="say">${esc(e.note)}</p>`:''}${(e.photos||[]).filter(okId).length?`<div class="pics">${e.photos.filter(okId).map(p=>`<button type="button" data-pic="${p}" aria-label="See photo of ${esc(e.item||'my visit')} larger"><img src="${pu(p)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}<div class="acts"><button type="button" class="txt" data-edit>Edit</button><button type="button" class="txt" data-del>Delete</button></div></article>`};
 const setH=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 const paintPass=()=>{const v=$('passview');if(v.hidden)return;
-if(!v.firstChild)v.innerHTML='<div class="wrap phead"><h1 class="hand" tabindex="-1">My passport</h1><p id="ptotal" role="status"></p></div><div class="stampband"><div class="wrap"><ul class="stamps" id="stamps"></ul></div></div><div class="wrap diary"><h2 class="hand">What I got</h2><div id="diary"></div></div>';
+if(!v.firstChild)v.innerHTML='<div class="wrap phead"><h1 class="hand" tabindex="-1">My passport</h1><p id="ptotal" role="status"></p><div id="plogin"></div></div><div id="pbody"><div class="stampband"><div class="wrap"><ul class="stamps" id="stamps"></ul></div></div><div class="wrap diary"><h2 class="hand">What I got</h2><div id="diary"></div></div><div class="wrap" style="text-align:center;padding-bottom:36px"><button type="button" class="txt" id="plogout">Log out on this device</button></div></div>';
+$('pbody').hidden=state!=='on';setH($('plogin'),state==='login'?loginHTML:'');
 const on=state==='on',n=C.filter(c=>stamp(c.id)).length;
 $('ptotal').textContent=note||(on?(n===17?'All 17 cafes visited. Passport complete.':`${n} of 17 cafes visited. Tap a circle to stamp it.`):off());
 const f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.st:null;
@@ -304,7 +307,7 @@ setH($('stamps'),C.map((c,i)=>{const s=stamp(c.id),k=entries(c.id).length;return
 if(f){const b=$('stamps').querySelector(`[data-st="${f}"]`);if(b)b.focus()}
 const all=entries();setH($('diary'),all.length?`<div class="entries">${all.map(e=>entryHTML(e,1)).join('')}</div>`:`<p style="text-align:center">${on?'Nothing here yet. Open a cafe and add what you ordered, what you thought and any photos.':''}</p>`)};
 const paintCafe=()=>{if(!cur)return;const m=$('mine');if(!m)return;const on=state==='on',id=cur.id;
-if(!on){setH(m,`<h2 class="hand">My visit</h2><p>${esc(off())}</p>`);m._on=false;return}
+m.hidden=!on&&!forms.has(id);if(!on){setH(m,`<h2 class="hand">My visit</h2><p>${esc(off())}</p>${state==='login'?loginHTML:''}`);m._on=false;$('cafeview').querySelectorAll('.log').forEach(b=>b.hidden=true);return}
 if(!m._on){m._on=true;m._h=null;m.innerHTML='<h2 class="hand">My visit</h2><div class="vis"><button type="button" class="btn alt" id="mst"></button><label id="mdl">Date <input type="date" id="mdate"></label></div><button type="button" class="btn" id="madd">Add what I got</button><p class="msg" id="mmsg" role="status"></p><div id="mform"></div><div class="entries" id="mlist"></div>';
 $('mst').onclick=()=>toggle(cur.id);$('madd').onclick=()=>openForm(cur,{});
 $('mdate').onchange=e=>{const s=stamp(cur.id);if(s)write('s_'+cur.id,d=>d.update({date:e.target.value}))};
@@ -313,7 +316,7 @@ const s=stamp(id);$('mst').textContent=s?'Remove stamp':'Stamp it: I’ve been h
 if(s&&document.activeElement!==$('mdate'))$('mdate').value=/^\d{4}-\d\d-\d\d$/.test(s.date||'')?s.date:'';
 const es=entries(id);setH($('mlist'),es.map(e=>entryHTML(e)).join(''));
 $('cafeview').querySelectorAll('.item[data-n]').forEach(a=>{const e=es.find(x=>x.item===a.dataset.n&&(x.photos||[]).some(okId)),g=a.querySelector('img');a.querySelector('.log').hidden=false;
-if(!g.dataset.o)g.dataset.o=g.getAttribute('src');const u=e?'/_blob/'+e.photos.find(okId):g.dataset.o;if(g.getAttribute('src')!==u)g.src=u;a.querySelector('.own').hidden=!e})};
+if(!g.dataset.o)g.dataset.o=g.getAttribute('src');const u=e?pu(e.photos.find(okId)):g.dataset.o;if(g.getAttribute('src')!==u)g.src=u;a.querySelector('.own').hidden=!e})};
 const paint=()=>{paintPass();paintCafe()};
 const shrink=async f=>{let b;try{b=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){b=await new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{ok(i);URL.revokeObjectURL(u)};i.onerror=no;i.src=u})}
 const w=b.width||b.naturalWidth,h=b.height||b.naturalHeight,k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
@@ -329,7 +332,7 @@ f.innerHTML=`<div><label for="f-item">What I got</label><input type="text" id="f
 <p class="msg" role="status"></p><div class="two" style="justify-content:flex-start"><button class="btn" type="submit">Save</button><button class="btn alt" type="button" data-x>Cancel</button></div>`;
 const q=s=>f.querySelector(s),msg=q('.msg'),pics=q('.pics');q('[name=item]').value=e.item||'';q('[name=note]').value=e.note||'';q('[name=date]').value=e.date||'';
 if(!e.k)q('[name=date]').value=localDay();q(`[name=rating][value="${Math.min(5,Math.max(0,Math.round(+e.rating||0)))}"]`).checked=true;
-let ph=(e.photos||[]).filter(okId).map(p=>({id:p,u:'/_blob/'+p})),gone=[],saving=false;
+let ph=(e.photos||[]).filter(okId).map(p=>({id:p,u:pu(p)})),gone=[],saving=false;
 const show=()=>{pics.innerHTML=ph.map((p,i)=>`<div class="pv"><img src="${esc(p.u)}" alt="Photo ${i+1}"><button type="button" class="txt" data-rm="${i}">Remove</button></div>`).join('')};show();
 pics.onclick=v=>{const b=v.target.closest('[data-rm]');if(!b||saving)return;const[p]=ph.splice(+b.dataset.rm,1);if(p.id)gone.push(p.id);show()};
 if(assets)q('[type=file]').onchange=async v=>{const fs=[...v.target.files];v.target.value='';let bad=0;msg.textContent='Getting photos ready…';for(const x of fs){if(ph.length>=12){msg.textContent='An entry holds up to 12 photos.';show();return}try{const b=await shrink(x);ph.push({b,u:URL.createObjectURL(b)})}catch(_){bad++}}show();msg.textContent=bad?`${bad===1?'One photo':bad+' photos'} couldn’t be opened. Try a JPEG or PNG.`:''};
@@ -346,21 +349,32 @@ catch(x){msg.textContent=why(x)+' Nothing you typed is lost.';saving=false;btns.
 forms.set(id,f);if(cur&&cur.id===id&&$('mform')){$('mform').append(f);f.scrollIntoView({block:'center'});q('[name=item]').focus({preventScroll:true})}paint()};
 document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-st],[data-pic],[data-edit],[data-del]');if(!t)return;
 if(t.dataset.st){toggle(t.dataset.st);return}
-if(t.dataset.pic){$('big').querySelector('img').src='/_blob/'+t.dataset.pic;$('big').showModal();return}
+if(t.dataset.pic){$('big').querySelector('img').src=pu(t.dataset.pic);$('big').showModal();return}
 const k=t.closest('[data-k]').dataset.k,e=docs.get(k);if(!e)return;
 if('edit'in t.dataset){const c=C.find(x=>x.id===e.cafe);if(!c)return;if(!cur||cur.id!==c.id){location.hash=c.id;setTimeout(()=>openForm(c,{k,...e}),80)}else openForm(c,{k,...e});return}
 if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Delete for good?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Delete'}},5000);return}
 if(await write(k,d=>d.delete())&&assets)(e.photos||[]).filter(okId).forEach(p=>assets.delete(p).catch(()=>{}))});
 $('passview').addEventListener('click',e=>{if(e.target.closest('.stamps a'))setTimeout(()=>{const m=$('mine');if(m)m.scrollIntoView({behavior:'instant'})},120)});
 $('big').querySelector('button').onclick=()=>$('big').close();$('big').onclick=e=>{if(e.target===$('big'))$('big').close()};
-(async()=>{if(!window.claude||!claude.use){state='site';paint();return}
-const slow=setTimeout(()=>{if(state==='loading'){state='slow';paint()}},10000);
-const die=()=>{clearTimeout(slow);state='off';paint()};
-try{claude.use('assets').then(a=>{assets=a}).catch(()=>{});
-const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const uid=user&&await user.id();if(!db||!uid)return die();
-col=db.collection('data/users/'+uid);
-col.onSnapshot(s=>{if(s.metadata.fromCache&&s.empty&&state!=='on')return;clearTimeout(slow);docs=new Map(s.docs.map(d=>[d.id,d.data()]));state='on';paint()},die)}catch(e){die()}})();
-const route=()=>{const h=decodeURIComponent(location.hash.slice(1)),c=C.find(x=>x.id===h);const jp=false;cur=c||null;$('homeview').hidden=!!c||jp;$('cafeview').hidden=!c;$('passview').hidden=!jp;if(jp){paint();window.scrollTo({top:0,behavior:'instant'});$('passview').querySelector('h1').focus({preventScroll:true});return}
+const api=async(u,o)=>{const r=await fetch(u,{cache:'no-store',...o});if(r.ok)return r.json();const e=await r.json().catch(()=>({}));
+if(r.status===401&&u!=='/api/login'){state='login';paint()}throw{code:r.status===401?'login':r.status===413?'large':e.error||'unavailable'}};
+const post=b=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let pending=0,stampNo=0;
+const take=d=>{docs=new Map(Object.entries(d));state='on';paint()};
+/* Show the change at once, then save it. Put the old version back if saving fails. */
+const save=async(id,v)=>{const had=docs.has(id),old=docs.get(id);if(v)docs.set(id,v);else docs.delete(id);paint();pending++;const my=++stampNo;
+try{const j=await api('/api/journal',post(v?{op:'set',id,doc:v}:{op:'delete',id}));if(my===stampNo)take(j.docs)}
+catch(e){if(had)docs.set(id,old);else docs.delete(id);paint();throw e}finally{pending--}};
+col={doc:id=>({set:v=>save(id,v),update:v=>save(id,{...docs.get(id),...v}),delete:()=>save(id,null)})};
+assets={upload:b=>api('/api/photo',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:b}),delete:id=>api('/api/photo?id='+id,{method:'DELETE'})};
+const load=async()=>{const my=stampNo;try{const j=await api('/api/journal');if(!pending&&my===stampNo)take(j.docs)}catch(e){if(e.code==='login')return;if(state!=='on'){state=e.code==='setup'?'setup':'off';paint()}}};
+setTimeout(()=>{if(state==='loading'){state='slow';paint()}},10000);load();
+/* Pick up entries made on another device when coming back to this tab. */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pending&&state!=='login')load()});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.classList.contains('login'))return;e.preventDefault();const m=f.querySelector('.msg'),b=f.querySelector('button'),i=f.querySelector('#pw');if(!i.value){m.textContent='Type your password first.';i.focus();return}
+b.disabled=true;m.textContent='Logging in…';try{await api('/api/login',post({password:i.value}));i.value='';m.textContent='';state='loading';paint();await load()}catch(x){m.textContent=x.code==='login'?'That password isn’t right. Try again.':x.code==='wait'?'Too many tries. Wait 15 minutes, then try again.':'Couldn’t log in. Check your connection and try again.';b.disabled=false;i.select()}});
+document.addEventListener('click',async e=>{if(e.target.id!=='plogout')return;try{await api('/api/login',{method:'DELETE'});docs=new Map();forms.clear();state='login';note='';paint()}catch(x){note='Couldn’t log out. Try again.';paint()}});
+const route=()=>{const h=decodeURIComponent(location.hash.slice(1)),c=C.find(x=>x.id===h);const jp=h==='my-passport';cur=c||null;$('homeview').hidden=!!c||jp;$('cafeview').hidden=!c;$('passview').hidden=!jp;if(jp){paint();window.scrollTo({top:0,behavior:'instant'});$('passview').querySelector('h1').focus({preventScroll:true});return}
 if(c){cafe(c);paint();window.scrollTo({top:0,behavior:'instant'});$('cafeview').querySelector('h1').focus({preventScroll:true});requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}else{const el=h&&h!=='home'&&$(h);el?el.scrollIntoView():window.scrollTo(0,0)}};
 window.addEventListener('hashchange',route);if(location.hash)route();
 }
