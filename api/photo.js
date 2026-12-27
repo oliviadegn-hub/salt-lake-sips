@@ -7,7 +7,7 @@ const path = (id) => `photos/${id}.jpg`;
 const idOf = (request) => new URL(request.url, 'http://x').searchParams.get('id');
 
 export async function GET(request) {
-  const no = guard(request);
+  const no = await guard(request);
   if (no) return no;
   const id = idOf(request);
   if (!photoOk(id)) return json({ error: 'invalid' }, 400);
@@ -25,7 +25,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const no = guard(request, true);
+  const no = await guard(request, true);
   if (no) return no;
   const b = Buffer.from(await request.arrayBuffer());
   if (b.length > 4 * 1024 * 1024) return json({ error: 'large' }, 413);
@@ -38,7 +38,7 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
-  const no = guard(request, true);
+  const no = await guard(request, true);
   if (no) return no;
   const id = idOf(request);
   if (!photoOk(id)) return json({ error: 'invalid' }, 400);

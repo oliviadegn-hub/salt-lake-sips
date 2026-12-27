@@ -289,7 +289,9 @@ const stamp=id=>docs.get('s_'+id),entries=id=>[...docs].filter(([k,d])=>d.kind==
 const fmt=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''};
 const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pu=id=>'/api/photo?id='+id;
-const off=()=>state==='loading'?'Opening your passport…':state==='slow'?'Your passport is taking a while to load. It will appear here when it does.':state==='login'?'Log in to see and add to your passport.':state==='setup'?'The journal isn’t connected to its storage and password yet.':'Your passport couldn’t be loaded. Check your connection, then reload the page.';
+const off=()=>state==='loading'?'Opening your passport…':state==='slow'?'Your passport is taking a while to load. It will appear here when it does.':state==='new'?(gift?'It’s all yours. Make a password to open it, then use it on your phone and computer.':'This passport hasn’t been opened yet. If it’s yours, use the link or invite code you were given.'):state==='login'?'Log in to see and add to your passport.':state==='setup'?'The journal isn’t connected to its storage and password yet.':'Your passport couldn’t be loaded. Check your connection, then reload the page.';
+let gift='',info={};
+const newHTML=()=>`<form class="login first" novalidate><input type="text" name="username" value="salt-lake-sips" autocomplete="username" hidden>${gift?'':'<label for="gc">Invite code</label><input type="text" id="gc" autocomplete="off" autocapitalize="off" spellcheck="false">'}<label for="np">Make a password (8 characters or more)</label><input type="password" id="np" autocomplete="new-password"><label for="np2">Type it again</label><input type="password" id="np2" autocomplete="new-password"><button class="btn" type="submit">Open my passport</button><p class="msg" role="status"></p></form>`;
 const loginHTML='<form class="login" novalidate><input type="text" name="username" value="salt-lake-sips" autocomplete="username" hidden><label for="pw">Password</label><input type="password" id="pw" name="password" autocomplete="current-password"><button class="btn" type="submit">Log in</button><p class="msg" role="status"></p></form>';
 const why=e=>e&&e.code==='login'?'You’ve been logged out. Log in again, then save.':e&&e.code==='large'?'One of those photos is too large.':e&&e.code==='quota_exceeded'||e&&e.code==='quota_or_state'?'Storage is full. Delete an old entry or photo, then try again.':'That didn’t save. Check your connection and try again.';
 const write=async(k,fn)=>{if(busy.has(k))return false;busy.add(k);note='';try{await fn(col.doc(k));return true}catch(e){note=why(e);return false}finally{busy.delete(k);paint()}};
@@ -299,7 +301,7 @@ return`<article class="entry" data-k="${esc(e.k)}"><h3>${esc(e.item||'My visit')
 const setH=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 const paintPass=()=>{const v=$('passview');if(v.hidden)return;
 if(!v.firstChild)v.innerHTML='<div class="wrap phead"><h1 class="hand" tabindex="-1">My passport</h1><p id="ptotal" role="status"></p><div id="plogin"></div></div><div id="pbody"><div class="stampband"><div class="wrap"><ul class="stamps" id="stamps"></ul></div></div><div class="wrap diary"><h2 class="hand">What I got</h2><div id="diary"></div></div><div class="wrap" style="text-align:center;padding-bottom:36px"><button type="button" class="txt" id="plogout">Log out on this device</button></div></div>';
-$('pbody').hidden=state!=='on';setH($('plogin'),state==='login'?loginHTML:'');
+$('pbody').hidden=state!=='on';setH($('plogin'),state==='login'?loginHTML:state==='new'?newHTML():'');v.querySelector('h1').textContent=info.name?info.name+'’s passport':'My passport';
 const on=state==='on',n=C.filter(c=>stamp(c.id)).length;
 $('ptotal').textContent=note||(on?(n===17?'All 17 cafes visited. Passport complete.':`${n} of 17 cafes visited. Tap a circle to stamp it.`):off());
 const f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.st:null;
@@ -357,7 +359,8 @@ if(await write(k,d=>d.delete())&&assets)(e.photos||[]).filter(okId).forEach(p=>a
 $('passview').addEventListener('click',e=>{if(e.target.closest('.stamps a'))setTimeout(()=>{const m=$('mine');if(m)m.scrollIntoView({behavior:'instant'})},120)});
 $('big').querySelector('button').onclick=()=>$('big').close();$('big').onclick=e=>{if(e.target===$('big'))$('big').close()};
 const api=async(u,o)=>{const r=await fetch(u,{cache:'no-store',...o});if(r.ok)return r.json();const e=await r.json().catch(()=>({}));
-if(r.status===401&&u!=='/api/login'){state='login';paint()}throw{code:r.status===401?'login':r.status===413?'large':e.error||'unavailable'}};
+if(r.status===401&&u!=='/api/login'){await who();paint()}throw{code:r.status===401&&e.error!=='invite'?'login':r.status===413?'large':e.error||'unavailable'}};
+const who=async()=>{try{const r=await fetch('/api/login',{cache:'no-store'});if(r.ok)info=await r.json()}catch(e){}state=info.ready&&info.claimed===false?'new':'login'};
 const post=b=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
 let pending=0,stampNo=0;
 const take=d=>{docs=new Map(Object.entries(d));state='on';paint()};
@@ -368,13 +371,19 @@ catch(e){if(had)docs.set(id,old);else docs.delete(id);paint();throw e}finally{pe
 col={doc:id=>({set:v=>save(id,v),update:v=>save(id,{...docs.get(id),...v}),delete:()=>save(id,null)})};
 assets={upload:b=>api('/api/photo',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:b}),delete:id=>api('/api/photo?id='+id,{method:'DELETE'})};
 const load=async()=>{const my=stampNo;try{const j=await api('/api/journal');if(!pending&&my===stampNo)take(j.docs)}catch(e){if(e.code==='login')return;if(state!=='on'){state=e.code==='setup'?'setup':'off';paint()}}};
-setTimeout(()=>{if(state==='loading'){state='slow';paint()}},10000);load();
+setTimeout(()=>{if(state==='loading'){state='slow';paint()}},10000);load().then(()=>{if(state==='on')return api('/api/login').then(j=>{info=j;paint()}).catch(()=>{})});
 /* Pick up entries made on another device when coming back to this tab. */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pending&&state!=='login')load()});
-document.addEventListener('submit',async e=>{const f=e.target;if(!f.classList.contains('login'))return;e.preventDefault();const m=f.querySelector('.msg'),b=f.querySelector('button'),i=f.querySelector('#pw');if(!i.value){m.textContent='Type your password first.';i.focus();return}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pending&&state!=='login'&&state!=='new')load()});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.classList.contains('login'))return;e.preventDefault();
+if(f.classList.contains('first')){const m=f.querySelector('.msg'),b=f.querySelector('button'),a=f.querySelector('#np'),c=f.querySelector('#np2'),g=f.querySelector('#gc'),code=(g?g.value:gift).trim();
+if(!code){m.textContent='Type your invite code first.';g.focus();return}if(a.value.length<8){m.textContent='Use at least 8 characters.';a.focus();return}if(a.value!==c.value){m.textContent='Those two passwords don’t match.';c.focus();return}
+b.disabled=true;m.textContent='Opening your passport…';try{await api('/api/login',post({invite:code,newPassword:a.value}));gift='';state='loading';paint();await load()}
+catch(x){if(x.code==='claimed'){info.claimed=true;state='login';paint();return}if(x.code==='invite'&&gift){gift='';paint();const n=$('plogin').querySelector('.msg');n.textContent='That link’s code isn’t right. Type the code instead.';return}
+m.textContent=x.code==='invite'?'That invite code isn’t right. Check it and try again.':x.code==='wait'?'Too many tries. Wait 15 minutes, then try again.':'That didn’t work. Check your connection and try again.';b.disabled=false}return}
+const m=f.querySelector('.msg'),b=f.querySelector('button'),i=f.querySelector('#pw');if(!i.value){m.textContent='Type your password first.';i.focus();return}
 b.disabled=true;m.textContent='Logging in…';try{await api('/api/login',post({password:i.value}));i.value='';m.textContent='';state='loading';paint();await load()}catch(x){m.textContent=x.code==='login'?'That password isn’t right. Try again.':x.code==='wait'?'Too many tries. Wait 15 minutes, then try again.':'Couldn’t log in. Check your connection and try again.';b.disabled=false;i.select()}});
 document.addEventListener('click',async e=>{if(e.target.id!=='plogout')return;try{await api('/api/login',{method:'DELETE'});docs=new Map();forms.clear();state='login';note='';paint()}catch(x){note='Couldn’t log out. Try again.';paint()}});
-const route=()=>{const h=decodeURIComponent(location.hash.slice(1)),c=C.find(x=>x.id===h);const jp=h==='my-passport';cur=c||null;$('homeview').hidden=!!c||jp;$('cafeview').hidden=!c;$('passview').hidden=!jp;if(jp){paint();window.scrollTo({top:0,behavior:'instant'});$('passview').querySelector('h1').focus({preventScroll:true});return}
+const route=()=>{let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}if(h.startsWith('gift-')){gift=h.slice(5);history.replaceState(null,'','#my-passport');h='my-passport'}const c=C.find(x=>x.id===h);const jp=h==='my-passport';cur=c||null;$('homeview').hidden=!!c||jp;$('cafeview').hidden=!c;$('passview').hidden=!jp;if(jp){paint();window.scrollTo({top:0,behavior:'instant'});$('passview').querySelector('h1').focus({preventScroll:true});return}
 if(c){cafe(c);paint();window.scrollTo({top:0,behavior:'instant'});$('cafeview').querySelector('h1').focus({preventScroll:true});requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))}else{const el=h&&h!=='home'&&$(h);el?el.scrollIntoView():window.scrollTo(0,0)}};
 window.addEventListener('hashchange',route);if(location.hash)route();
 }

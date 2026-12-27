@@ -7,13 +7,13 @@ const failed = (e) => {
 };
 
 export async function GET(request) {
-  const no = guard(request);
+  const no = await guard(request);
   if (no) return no;
   try { return json({ docs: (await read()).docs }); } catch (e) { return failed(e); }
 }
 
 export async function POST(request) {
-  const no = guard(request, true);
+  const no = await guard(request, true);
   if (no) return no;
   const { op, id, doc } = await request.json().catch(() => ({}));
   if (!idOk(id)) return json({ error: 'invalid' }, 400);
